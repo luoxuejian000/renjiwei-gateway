@@ -1,0 +1,9 @@
+# 变异 / 生成中间产物
+_mutants/
+__pycache__/
+*.pyc
+
+# 系统杂项
+.DS_Store
+Thumbs.db
+desktop.ini
