@@ -103,6 +103,13 @@ pre{
 .loop .lead{margin:0 0 10px;font-size:12.5px;color:var(--ink3)}
 .loop textarea{min-height:170px}
 .zero{display:inline-block;font-size:12px;color:var(--ok);border:1px solid #d5e2d9;background:#f2f7f3;border-radius:999px;padding:3px 11px;margin-top:10px;line-height:1.6}
+/* 一键示例：让人不用准备任何资料就能看到结果 */
+.demo{margin:0 0 16px;padding:13px 15px;border:1px dashed #c2d2c7;background:#f7faf8;border-radius:10px}
+.demo-t{font-size:13px;color:var(--ink2);line-height:1.7;margin-bottom:10px}
+.demo-b{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.demo-b button{font-size:13px;padding:7px 15px;border:1px solid #cfe0d5;background:#fff;color:var(--ink);border-radius:7px;cursor:pointer;font-family:inherit}
+.demo-b button:hover{border-color:var(--ok);color:#20573a}
+.demo-n{font-size:12px;color:var(--ink3);line-height:1.6}
 footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--ink3);line-height:1.7}
 </style>
 </head>
@@ -114,6 +121,15 @@ footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);font-si
     <p class="pipe"><b>模型输出</b><i>→</i><b>判</b><i>→</i><b>打回＋说明书</b><i>→</i><b>重写</b><i>→</i><b>复判</b><i>→</i><b>放行</b></p>
     <p><span class="zero">不联网 · 不调用任何模型 · 没有 API key、没有额度，装上成本为零</span></p>
   </header>
+
+  <div class="demo" id="demoBar">
+    <div class="demo-t"><b>第一次来，不用准备任何东西。</b>点一下，用两段真实发表的文章，直接看出「打回」和「放行」分别长什么样。</div>
+    <div class="demo-b">
+      <button id="demoBad" type="button">看「不像」会怎么判</button>
+      <button id="demoGood" type="button">看「像」会怎么判</button>
+      <span class="demo-n" id="demoNote">两段都是人写的。它判的是「像不像这个人」，不是「有没有用 AI」。</span>
+    </div>
+  </div>
 
   <div class="grid">
     <div class="col">
@@ -407,6 +423,25 @@ document.getElementById('clearBase').onclick=()=>{ baseEl.value=''; render(); ba
 document.getElementById('clearOut').onclick=()=>{ outEl.value=''; render(); outEl.focus(); };
 document.getElementById('clearRewrite').onclick=()=>{ rwEl.value=''; render(); rwEl.focus(); };
 
+
+/* 一键示例：数据由 build_page.py 在构建时注入，不联网、不请求任何东西 */
+const DEMO=__DEMO__;
+if(DEMO&&DEMO.base){
+  const note=document.getElementById('demoNote');
+  const fill=(out,label)=>{
+    baseEl.value=DEMO.base;
+    outEl.value=out;
+    rwEl.value='';
+    note.textContent='基线：'+DEMO.baseLabel+'｜判的是：'+label+'。两段都是人写的——它判「像不像这个人」，不判「是不是 AI」。';
+    render();
+    document.getElementById('hint').scrollIntoView({behavior:'smooth',block:'center'});
+  };
+  document.getElementById('demoBad').onclick=()=>fill(DEMO.bad,DEMO.badLabel);
+  document.getElementById('demoGood').onclick=()=>fill(DEMO.good,DEMO.goodLabel);
+}else{
+  document.getElementById('demoBar').style.display='none';
+}
+
 render();
 </script>
 </body>
@@ -417,7 +452,12 @@ render();
 # 同时写两份，内容完全一致：
 #   人机味闸门.html —— 给人认的名字，下载后双击可用
 #   index.html      —— GitHub Pages 根路径只认这个文件名
-page = HTML.replace('__ENGINE__', eng)
+demo_path = d / '示例.json'
+demo_json = 'null'
+if demo_path.exists():
+    import json
+    demo_json = json.dumps(json.loads(demo_path.read_text(encoding='utf-8')), ensure_ascii=False).replace('</', '<\\/')
+page = HTML.replace('__ENGINE__', eng).replace('__DEMO__', demo_json)
 for name in ('人机味闸门.html', 'index.html'):
     (d / name).write_text(page, encoding='utf-8')
     print('写出', name, len(page), '字符')
