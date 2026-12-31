@@ -523,7 +523,15 @@ function oddBlock(odd,outRows){
    你原来的句子长什么样、这次哪几句必须动、只要正文。 */
 function buildBrief(B,j,odd){
   let s=buildSpec(B);
-  const pool=B.sents.filter(x=>countChars(x)>=6 && countChars(x)<=B.p95Sent);
+  /* 抽原句要挑真句子。实测直接按长度抽，会把「分类：作者：日期：」这种
+     表头、以及「· 序号」这种清单项抽进去，拼成一句发给模型，只会教坏它。 */
+  const pool=B.sents.filter(x=>{
+    const n=countChars(x), t=x.trim();
+    if(n<10 || n>B.p95Sent) return false;
+    if((x.match(/[：:]/g)||[]).length>=2) return false;
+    if(/^[·•\-—\d（(]/.test(t)) return false;
+    return true;
+  });
   const step=Math.max(1,Math.floor(pool.length/4));
   const pick=[]; for(let i=0;i<pool.length && pick.length<4;i+=step) pick.push(pool[i]);
   if(pick.length){
