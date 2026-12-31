@@ -248,6 +248,10 @@ render('','');
 """
 
 # 输出到脚本所在目录。独立成仓库后上级目录不是本项目，写上去就是写错地方。
-out = d / '人机味闸门.html'
-out.write_text(HTML.replace('__ENGINE__', eng), encoding='utf-8')
-print('写出', out, len(HTML) + len(eng), '字符')
+# 同时写两份，内容完全一致：
+#   人机味闸门.html —— 给人认的名字，下载后双击可用
+#   index.html      —— GitHub Pages 根路径只认这个文件名
+page = HTML.replace('__ENGINE__', eng)
+for name in ('人机味闸门.html', 'index.html'):
+    (d / name).write_text(page, encoding='utf-8')
+    print('写出', name, len(page), '字符')
